@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none">
+  <title>OpsLens</title>
+  <rect width="40" height="40" rx="11" fill="#265CE4"/>
+  <g stroke="#fff" stroke-linecap="round">
+    <circle cx="17.5" cy="17.5" r="11" stroke-width="3"/>
+    <path d="M25.5 25.5 33 33" stroke-width="4"/>
+    <path d="M13 21v-3m4.5 3v-7.5M22 21v-5" stroke-width="2.6"/>
+  </g>
+</svg>
