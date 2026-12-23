@@ -1,41 +1,126 @@
 # OpsLens
 
-With Node.js 20+ (npm) and Python 3.11+ installed, run **npm start** from this folder. On Windows PowerShell you can use **npm.cmd start**. First launch requires internet to install dependencies. Open http://127.0.0.1:8000 and use Ctrl+C to stop.
+OpsLens is a React and FastAPI dashboard for reviewing service traffic, reliability, latency and cost. Explore 30 days of data for eight services in [service-usage.json](service-usage.json), or upload your own data for a separate analysis.
 
-FastAPI loads service-usage.json at startup. GET /api/usage returns cleaned records and audit notes. React filters these locally. Dates are inclusive. Export saves all matching cleaned records as JSON, CSV or Excel (.xlsx). Service, search and date filters apply to every format. Missing values are null in JSON and blank in CSV and Excel.
+## Run locally
 
-## Reading the dashboard
+Install Node.js 20+ with npm and Python 3.11+ with pip and venv. From the project root, run
 
-Cards summarize the selected period. Changes compare the last seven days to the preceding seven, shortening to equal windows for selections under 14 days. Missing service days and their counterparts are omitted from card comparisons. Service alerts require complete windows. An increase of at least 50% in average daily p95 or in request-weighted error rate triggers an alert. Error rate must also rise by at least 0.25 percentage points. The panel prioritizes the highest recent error rate. Daily p95 averages cannot recover a combined percentile.
+```sh
+npm start
+```
 
-The first entry wins per normalized service, date and region. The second payments entry on October 19 conflicts with the first and might belong to web-gateway, but its identity is uncertain. No missing traffic was estimated. Costs exclude a negative entry that could represent a credit. See Data quality for individual exclusions.
+In Windows PowerShell, use `npm.cmd start` if script execution is restricted. The launcher creates a local Python environment, installs dependencies, builds React and starts FastAPI. The first run needs internet access.
 
-## Uploads and routes
+Open [OpsLens](http://127.0.0.1:8000) once the server starts. Press **Ctrl+C** in the terminal to stop it. Restart after changing the source or replacing the reference file.
 
-- /reference displays the original service-usage.json and is the default page.
-- /upload accepts JSON arrays, UTF-8 CSV and Excel (.xls and .xlsx). Select a file or use the sample CSV, then click Process file.
-- /results shows the most recent successful upload in that browser tab. Results normally survive refresh via sessionStorage. If storage is full or disabled, results are temporary. The API does not retain uploads.
-- /docs includes the POST /api/upload multipart file contract, examples and error codes. GET /api/schema provides the field guide and sample record shown in the app.
+## A morning review
 
-Include all seven fields. Use the first row of a CSV or the first worksheet for headers. Missing p95 can be null in JSON or a blank cell. All formats follow the reference cleaning rules. Files are limited to 5 MiB and 10,000 records. Expanded XLSX contents are limited to 32 MiB.
+1. Open [Reference](http://127.0.0.1:8000/reference). Check total requests, error rate and cost. Read **Needs attention** for a service worth investigating, or **Trend check** when no service meets the alert criteria.
+2. Set an inclusive date range and search by service or region. In **All services**, select two or more services to compare. The cards summarize all matching records. **Reset** clears all filters.
+3. In **Daily trends**, switch between requests, error rate, cost and P95 latency. The legend identifies each selected service by color. Hover, tap or use the arrow keys to inspect a date.
+4. Sort **Service breakdown** to see which services contribute most. Open **Data quality** to review exclusions and missing readings across the full dataset.
+5. Choose **Export** to save the filtered data or share a report.
 
-    date,service,region,requests,errors,p95_ms,cost_usd
-    2026-10-01,auth-api,ap-south-1,179502,263,89,39.13
+Both dashboards support phone, tablet and desktop layouts. Use the sun or moon button in the navigation bar to switch themes.
 
-## Tests
+## Analyze a file
 
-After first launch run the following in PowerShell.
+Open [Upload](http://127.0.0.1:8000/upload). Choose **JSON**, **CSV** or **Excel** under **Sample schema** to preview, download or try a sample in that format. You can also drop a file onto the page or browse for one.
 
-    .\.venv\Scripts\python.exe -m pip install -r requirements-test.txt
-    .\.venv\Scripts\python.exe -m unittest -v
+Select **Process file**. OpsLens shows progress while it reads the file, validates and cleans records, and prepares the dashboard. A successful upload opens [Results](http://127.0.0.1:8000/results) and replaces the previous result in that tab. The reference dataset stays unchanged.
 
-On macOS/Linux use .venv/bin/python in both commands.
+The API processes uploads in memory. Results normally survive a refresh through browser session storage. If storage is unavailable or full, refreshing may lose the result. Export anything you want to keep before closing the tab.
 
+### File requirements
 
+Use a JSON array of objects, a UTF-8 CSV or an Excel workbook (`.xlsx` or `.xls`). For CSV and Excel, put headers in the first row. OpsLens reads the first worksheet only. Use values instead of formulas. The limits are **5 MiB per file**, **10,000 records** and **32 MiB of expanded XLSX contents**.
 
-## Comparing services and saving a report
+Each record must have exactly these seven fields.
 
-Open All services and check one or more services. Cards show combined totals. Selecting multiple services gives each one a separate line in Daily trends. Hover, tap or use the arrow keys on a chart to read the values for a date. PDF comparisons use the same colors and scales, grouping up to eight lines per page. Compare individual services in the breakdown. Use All services to clear the selection while keeping the search and dates.
+| Field | Accepted value |
+| --- | --- |
+| `date` | `YYYY-MM-DD` or a native Excel date |
+| `service` | Nonempty service name |
+| `region` | Nonempty region name |
+| `requests` | Whole number of requests, zero or more |
+| `errors` | Whole number between zero and the request count |
+| `p95_ms` | Nonnegative milliseconds, JSON `null` or a blank cell if unknown |
+| `cost_usd` | Numeric USD amount. Negative amounts are flagged and excluded from cost totals. |
 
-Choose Export > PDF on either dashboard for a print-friendly report with the current filters, combined metrics, daily charts, trend insight and complete sorted service breakdown. Reports are generated locally in the browser.
-Daily trends and PDF reports include P95 latency in milliseconds. For each day, OpsLens averages available P95 readings in the filtered group, separately per service in comparison mode. A day without latency measurements leaves a gap. A true combined percentile would require the underlying latency distribution.
+Try saving this example as `usage.csv` or use the [sample Excel workbook](public/usage-sample.xlsx).
+
+```csv
+date,service,region,requests,errors,p95_ms,cost_usd
+2026-10-01,auth-api,ap-south-1,179502,263,89,39.13
+```
+
+## How to read the numbers
+
+- **Error rate** is total errors divided by total requests, expressed as a percentage. With no requests, the rate is unavailable.
+- **P95 latency** averages the available P95 readings for each day, separately per service in comparison mode. Missing readings leave gaps when no values remain. A combined 95th percentile would require the underlying latency distribution.
+- **Card changes** compare the latest seven days with the previous seven. Shorter ranges use equal consecutive windows of up to seven days each. If coverage is incomplete on one day, both days in that pair are omitted from the comparison.
+- **Service alerts** require complete comparison windows. A service qualifies if its average P95 rises by at least 50%, or if its error rate rises by at least 50% and at least 0.25 percentage points. Among qualifying services, OpsLens highlights the one with the highest recent error rate.
+
+### Data quality
+
+All formats share the same cleaning rules. OpsLens trims and lowercases service names, then keeps the first record for each date, service and region. It reports exact duplicates and conflicting rows separately. Missing service days stay missing. A missing latency or negative cost excludes only that measurement, preserving the other metrics.
+
+The reference data yields **239 records** across eight services. Two P95 readings are missing and one negative cost is excluded pending review. The conflicting October 19 payments entry is excluded because its intended service is uncertain.
+
+## Export options
+
+Both **Reference** and **Results** apply the current service, date and search filters to every export.
+
+| Format | Contents |
+| --- | --- |
+| JSON, CSV, Excel (`.xlsx`) | All matching cleaned records. Missing values appear as `null` in JSON and blank cells in CSV and Excel. |
+| PDF | Active filters, summary metrics, all four daily charts, trend insight and the full sorted service breakdown. Comparisons use the dashboard colors and scales, with up to eight lines per page. |
+
+Reports are generated in the browser.
+
+## API
+
+With the app running, open [Swagger UI](http://127.0.0.1:8000/docs) to try requests or [ReDoc](http://127.0.0.1:8000/redoc) to browse the contract.
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /api/usage` | Return cleaned reference records and data quality issues. |
+| `GET /api/schema` | Return field descriptions and a sample record. |
+| `POST /api/upload` | Submit one multipart form field named `file` and receive cleaned records and issues. |
+
+For example, submit the bundled workbook with curl. In Windows PowerShell, use `curl.exe`.
+
+```sh
+curl -F "file=@public/usage-sample.xlsx" http://127.0.0.1:8000/api/upload
+```
+
+Upload errors include a message in `detail`. HTTP 413 indicates a size or record limit, 415 an unsupported extension and 422 unreadable content, invalid fields or invalid values.
+
+## Run the tests
+
+Run the app once to install the runtime dependencies. The tests use the local Python environment and Node.js. They do not need a running server.
+
+**Windows PowerShell**
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements-test.txt
+.\.venv\Scripts\python.exe -m unittest -v
+```
+
+**macOS or Linux**
+
+```sh
+.venv/bin/python -m pip install -r requirements-test.txt
+.venv/bin/python -m unittest -v
+```
+
+The suite contains nine tests across three files.
+
+| Test file | Coverage |
+| --- | --- |
+| [test_usage.py](test_usage.py) | Duplicates, conflicts, reference coverage and partial metrics |
+| [test_upload.py](test_upload.py) | Consistent cleaning across formats, Excel sample round trip, rejected uploads, branding and API documentation |
+| [test_export.py](test_export.py) | Filtered data exports, PDF content and multi-service comparisons |
+
+Run `npm run build` to check the frontend bundle separately. For a visual check, compare two services in **P95 latency**, switch themes, then export a PDF and compare its legend and dates with the dashboard.
