@@ -11,7 +11,7 @@ from pathlib import Path
 from fastapi import HTTPException
 from python_calamine import CalamineWorkbook
 
-MAX_BYTES = 5 * 1024 * 1024
+MAX_BYTES = 4_000_000
 MAX_ROWS = 10000
 EXAMPLE = dict(date="2026-10-01", service="auth-api", region="ap-south-1",
                requests=179502, errors=263, p95_ms=89, cost_usd=39.13)
@@ -25,11 +25,11 @@ NOTES = [
     "Nonnegative milliseconds, blank or null if unknown",
     "USD amount. Negative values are flagged and excluded",
 ]
-SCHEMA = {"example": EXAMPLE, "fields": dict(zip(FIELDS, NOTES))}
+SCHEMA = {"example": EXAMPLE, "fields": dict(zip(FIELDS, NOTES)), "maxBytes": MAX_BYTES}
 CSV_SAMPLE = ",".join(FIELDS) + "\n" + ",".join(map(str, EXAMPLE.values()))
 GUIDE = f"""Upload a single JSON array, UTF-8 CSV, or Excel workbook (.xlsx or .xls).
 Use exactly these seven fields. CSV and the first Excel sheet start with a header row.
-Maximum 5 MiB and 10,000 records. Use values instead of spreadsheet formulas.
+Maximum {MAX_BYTES // 1_000_000} MB ({MAX_BYTES:,} bytes) and 10,000 records. Use values instead of spreadsheet formulas.
 
 | Field | Expected value |
 |---|---|
@@ -126,7 +126,7 @@ def parse_upload(filename, raw):
     if not raw:
         raise HTTPException(422, "The file is empty.")
     if len(raw) > MAX_BYTES:
-        raise HTTPException(413, "Choose a file up to 5 MiB.")
+        raise HTTPException(413, f"Choose a file up to {MAX_BYTES // 1_000_000} MB.")
     try:
         if ext == ".json":
             items = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=unique_keys)

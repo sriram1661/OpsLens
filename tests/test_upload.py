@@ -15,6 +15,15 @@ class UploadTests(unittest.TestCase):
     def post(self, name, content):
         return self.client.post("/api/upload", files={"file": (name, content)})
 
+    def test_upload_limit(self):
+        limit = self.client.get("/api/schema").json()["maxBytes"]
+        self.assertEqual(limit, 4_000_000)
+        payload = json.dumps([EXAMPLE]).encode().ljust(limit)
+        self.assertEqual(self.post("usage.json", payload).status_code, 200)
+        rejected = self.post("usage.json", payload + b" ")
+        self.assertEqual(rejected.status_code, 413)
+        self.assertIn("4 MB", rejected.json()["detail"])
+
     def test_equivalent_cleaning(self):
         records = [EXAMPLE, EXAMPLE, dict(EXAMPLE, service="AUTH-API", requests=900),
                    dict(EXAMPLE, date="2026-10-02", p95_ms=None, cost_usd=-3)]

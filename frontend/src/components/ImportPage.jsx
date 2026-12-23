@@ -10,7 +10,8 @@ export default function ImportPage({schema,onReady}){
   const [stage,advance]=useState(-1)
   const [drag,highlight]=useState(false)
   const [format,select]=useState('JSON')
-  const {fields,example}=schema
+  const {fields,example,maxBytes}=schema
+  const limitLabel=(maxBytes/1_000_000)+' MB'
   const headers=Object.keys(fields)
   const csv=[headers.join(','),Object.values(example).join(',')].join('\n')
   const excel=format==='Excel'
@@ -36,7 +37,7 @@ export default function ImportPage({schema,onReady}){
     const f=files[0]
     if(!/\.(json|csv|xlsx?)$/i.test(f.name))return fail('Unsupported file type. Choose JSON, CSV, XLSX or XLS.')
     if(!f.size)return fail('The selected file is empty.')
-    if(f.size>5242880)return fail('Choose a file up to 5 MiB.')
+    if(f.size>maxBytes)return fail('Choose a file up to '+limitLabel+'.')
     pick(f)
   }
   async function processFile(){
@@ -49,6 +50,8 @@ export default function ImportPage({schema,onReady}){
       form.append('file',new Blob([bytes]),file.name)
       advance(1)
       const [response]=await Promise.all([fetch('/api/upload',{method:'POST',body:form}),pause()])
+      if(response.status===413 && !response.headers.get('content-type')?.includes('application/json'))
+        throw Error('Upload too large. Split the file into smaller parts and try again.')
       const data=await response.json()
       if(!response.ok)throw Error(typeof data.detail==='string'?data.detail:'Check the file and try again.')
       advance(2)
@@ -85,7 +88,7 @@ export default function ImportPage({schema,onReady}){
           <input type="file" aria-label="Choose usage file" accept=".csv,.json,.xlsx,.xls" onChange={e=>{if(e.target.files.length)choose(e.target.files);e.target.value=''}}/>
         </label>
         {error&&<p role="alert" className="red"><TriangleAlert/>{error}</p>}
-        <p>Up to 5 MiB and 10,000 records. Use UTF-8 for text files. For Excel, put the headers and data on the first sheet.</p>
+        <p>Up to {limitLabel} and 10,000 records. Use UTF-8 for text files. For Excel, put the headers and data on the first sheet.</p>
         <button className="analyze" disabled={!file} onClick={processFile}>Process file <ArrowRight/></button>
         <p className="privacy">Results are kept in this tab. A successful upload replaces your previous results.</p>
       </section>

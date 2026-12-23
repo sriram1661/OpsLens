@@ -4,3 +4,5 @@ __pycache__/
 frontend/public/app.js
 tmp/
 .github/modernize/
+.vercel/
+.env*

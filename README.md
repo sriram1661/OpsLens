@@ -14,6 +14,14 @@ In Windows PowerShell, use `npm.cmd start` if script execution is restricted. Th
 
 Open [OpsLens](http://127.0.0.1:8000) once the server starts. Press **Ctrl+C** in the terminal to stop it. Restart after changing the source or replacing the reference file.
 
+## Deploy on Vercel
+
+Import the GitHub repository with the repository root as the project directory. Use the FastAPI preset and leave the output directory unset. The root `requirements.txt` loads the backend dependencies. Vercel runs `npm ci && npm run build` and loads the FastAPI application from `app.py`. Keep using `npm start` for local development.
+
+Check `/reference`, `/docs` and a sample upload at `/upload` after deploying. The 4 MB file limit leaves room for multipart headers. Compressed workbooks can produce much larger JSON responses. Split the data if results exceed [Vercel's response limit](https://vercel.com/docs/functions/limitations).
+
+The app has no built-in authentication. A public deployment exposes the reference dataset and upload endpoint. Use sample data or restrict access before handling private records.
+
 ## Project layout
 
 Run the commands in this guide from the repository root.
@@ -53,7 +61,7 @@ The API processes uploads in memory. Results normally survive a refresh through 
 
 ### File requirements
 
-Use a JSON array of objects, a UTF-8 CSV or an Excel workbook (`.xlsx` or `.xls`). For CSV and Excel, put headers in the first row. OpsLens reads the first worksheet only. Use values instead of formulas. The limits are **5 MiB per file**, **10,000 records** and **32 MiB of expanded XLSX contents**.
+Use a JSON array of objects, a UTF-8 CSV or an Excel workbook (`.xlsx` or `.xls`). For CSV and Excel, put headers in the first row. OpsLens reads the first worksheet only. Use values instead of formulas. The limits are **4 MB (4,000,000 bytes) per file**, **10,000 records** and **32 MiB of expanded XLSX contents**.
 
 Each record must have exactly these seven fields.
 
@@ -134,12 +142,12 @@ Run the app once to install the runtime dependencies. The tests use the local Py
 .venv/bin/python -m unittest -v
 ```
 
-The suite contains nine tests across three files.
+The suite contains ten tests across three files.
 
 | Test file | Coverage |
 | --- | --- |
 | [test_usage.py](tests/test_usage.py) | Duplicates, conflicts, reference coverage and partial metrics |
-| [test_upload.py](tests/test_upload.py) | Consistent cleaning across formats, Excel sample round trip, rejected uploads, branding and API documentation |
+| [test_upload.py](tests/test_upload.py) | Consistent cleaning across formats, Excel sample round trip, upload size boundaries, rejected uploads, branding and API documentation |
 | [test_export.py](tests/test_export.py) | Filtered data exports, PDF content and multi-service comparisons |
 
 Run `npm run build` to check the frontend bundle separately. For a visual check, compare two services in **P95 latency**, switch themes, then export a PDF and compare its legend and dates with the dashboard.
