@@ -14,6 +14,20 @@ header .row{height:69px;gap:22px}
 .brand{font-size:22px;font-weight:730;letter-spacing:-.8px}
 i{display:grid;place-items:center;border-radius:8px;width:32px;height:32px;background:var(--blue);color:white}
 .brand img{display:block}
+.routeLoader{
+  min-height:100vh;min-height:100dvh;display:grid;place-content:center;
+  justify-items:center;gap:14px;font-size:24px;font-weight:730;letter-spacing:-.8px;
+}
+.routeLoader svg{filter:drop-shadow(0 6px 12px #265ce426)}
+@media (prefers-reduced-motion:no-preference){
+  .searchLens{animation:lensOrbit 1.6s linear infinite}
+  .lensRing{stroke-dasharray:68 32;animation:lensSweep 1.1s linear infinite}
+}
+@keyframes lensOrbit{
+  from{transform:rotate(0deg) translateX(1.5px) rotate(0deg)}
+  to{transform:rotate(360deg) translateX(1.5px) rotate(-360deg)}
+}
+@keyframes lensSweep{to{stroke-dashoffset:-100}}
 .sub{border-left:1px solid var(--border);padding-left:21px;font-weight:500}
 .through,.sub,.muted,footer,p,.compare,small,.grid,.delta{color:var(--muted)}
 .through,footer,.delta,.grid,small{font-size:12px}

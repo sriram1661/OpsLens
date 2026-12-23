@@ -79,6 +79,14 @@ class UploadTests(unittest.TestCase):
             self.assertIn("/opslens.svg", page)
         self.assertEqual(self.client.get("/opslens.svg").status_code, 200)
 
+    def test_route_loader(self):
+        for path in ("/reference", "/upload", "/results"):
+            with self.subTest(path=path):
+                page = self.client.get(path).text
+                self.assertIn('role="status" aria-label="Loading OpsLens"', page)
+                self.assertIn('class="lensRing"', page)
+                self.assertNotIn("Loading service data", page)
+
     def test_reference_and_docs(self):
         for path in ["/reference", "/upload", "/results"]:
             self.assertEqual(self.client.get(path).status_code, 200)

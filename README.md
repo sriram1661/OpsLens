@@ -142,7 +142,7 @@ Run the app once to install the runtime dependencies. The tests use the local Py
 .venv/bin/python -m unittest -v
 ```
 
-The suite contains ten tests across three files.
+The suite contains eleven tests across three files.
 
 | Test file | Coverage |
 | --- | --- |
