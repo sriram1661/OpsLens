@@ -8,7 +8,7 @@ import unittest
 
 from openpyxl import load_workbook
 
-from main import usage
+from backend.main import usage
 
 
 class ExportTests(unittest.TestCase):
@@ -29,7 +29,7 @@ class ExportTests(unittest.TestCase):
         """
         output = subprocess.check_output(
             ["node", "--input-type=module", "-e", script],
-            input=json.dumps(rows).encode(), cwd=Path(__file__).parent)
+            input=json.dumps(rows).encode(), cwd=Path(__file__).resolve().parents[1] / "frontend" / "src" / "lib")
         data, text, workbook = map(base64.b64decode, output.splitlines())
         self.assertEqual(json.loads(data), rows)
         self.assertEqual(list(csv.DictReader(io.StringIO(text.decode()))),
@@ -78,7 +78,7 @@ class ExportTests(unittest.TestCase):
         records = usage()["records"]
         output = subprocess.check_output(
             ["node", "--input-type=module", "-e", script],
-            input=json.dumps(records).encode(), cwd=Path(__file__).parent)
+            input=json.dumps(records).encode(), cwd=Path(__file__).resolve().parents[1] / "frontend" / "src" / "lib")
         rows, encoded = output.splitlines()
         expected = [r for r in records if r["service"] in ("search", "auth-api")
                     and r["date"] >= "2026-10-15"]

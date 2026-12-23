@@ -5,8 +5,8 @@ import unittest
 from datetime import date
 from fastapi.testclient import TestClient
 from openpyxl import Workbook
-from main import app, usage
-from ingestion import EXAMPLE, FIELDS
+from backend.main import app, usage
+from backend.ingestion import EXAMPLE, FIELDS
 
 
 class UploadTests(unittest.TestCase):
@@ -76,6 +76,6 @@ class UploadTests(unittest.TestCase):
         self.assertEqual(self.client.get("/api/schema").json()["example"], EXAMPLE)
         doc = self.client.get("/openapi.json").json()["paths"]["/api/upload"]["post"]
         self.assertIn("auth-api", doc["description"])
-        with open("service-usage.json", "rb") as f:
+        with open("data/service-usage.json", "rb") as f:
             self.assertEqual(self.post("usage.json", f.read()).json(), usage())
 

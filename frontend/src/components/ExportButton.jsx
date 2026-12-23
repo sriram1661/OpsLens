@@ -1,6 +1,6 @@
 import React,{useState,useRef,useEffect,useId} from 'react'
 import {Download,ChevronDown,FileJson,FileSpreadsheet,FileText,FileChartColumn} from 'lucide-react'
-import {exportBlob} from './exports.mjs'
+import {exportBlob} from '../lib/exports.mjs'
 
 const options=[['json','JSON',FileJson],['csv','CSV',FileText],['xlsx','Excel',FileSpreadsheet],['pdf','PDF',FileChartColumn]]
 

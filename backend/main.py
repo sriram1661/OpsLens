@@ -4,10 +4,11 @@ from pathlib import Path
 from fastapi import FastAPI, UploadFile
 from fastapi.openapi.docs import get_redoc_html, get_swagger_ui_html
 from fastapi.responses import FileResponse, RedirectResponse
-from ingestion import GUIDE, MAX_BYTES, SCHEMA, parse_upload
+from .ingestion import GUIDE, MAX_BYTES, SCHEMA, parse_upload
 from fastapi.staticfiles import StaticFiles
 
-ROOT = Path(__file__).parent
+ROOT = Path(__file__).resolve().parents[1]
+PUBLIC = ROOT / "frontend" / "public"
 app = FastAPI(title="OpsLens", docs_url=None, redoc_url=None)
 
 
@@ -57,7 +58,7 @@ def clean(rows):
     return {"records": records, "issues": issues}
 
 
-data = clean(json.loads((ROOT / "service-usage.json").read_text(encoding="utf-8")))
+data = clean(json.loads((ROOT / "data" / "service-usage.json").read_text(encoding="utf-8")))
 
 
 @app.get("/api/usage")
@@ -89,7 +90,7 @@ def home():
 @app.get("/upload", include_in_schema=False)
 @app.get("/results", include_in_schema=False)
 def page():
-    return FileResponse(ROOT / "public" / "index.html")
+    return FileResponse(PUBLIC / "index.html")
 
 
-app.mount("/", StaticFiles(directory=ROOT / "public", html=True))
+app.mount("/", StaticFiles(directory=PUBLIC, html=True))

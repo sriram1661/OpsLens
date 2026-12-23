@@ -1,5 +1,5 @@
 import React,{useMemo,useState} from 'react'
-import {comparisonChart,date,fmt,axisLabel} from './dashboard.mjs'
+import {comparisonChart,date,fmt,axisLabel} from '../lib/dashboard.mjs'
 
 export default function ComparisonTrend({comparison,days,index}){
   const [hover,setHover]=useState(null)

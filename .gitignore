@@ -1,6 +1,6 @@
 .venv/
 node_modules/
 __pycache__/
-public/app.js
+frontend/public/app.js
 tmp/
 .github/modernize/

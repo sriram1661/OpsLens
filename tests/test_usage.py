@@ -1,5 +1,5 @@
 import unittest
-from main import clean, usage
+from backend.main import clean, usage
 
 
 class UsageTests(unittest.TestCase):

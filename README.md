@@ -1,6 +1,6 @@
 # OpsLens
 
-OpsLens is a React and FastAPI dashboard for reviewing service traffic, reliability, latency and cost. Explore 30 days of data for eight services in [service-usage.json](service-usage.json), or upload your own data for a separate analysis.
+OpsLens is a React and FastAPI dashboard for reviewing service traffic, reliability, latency and cost. Explore 30 days of data for eight services in [service-usage.json](data/service-usage.json), or upload your own data for a separate analysis.
 
 ## Run locally
 
@@ -13,6 +13,25 @@ npm start
 In Windows PowerShell, use `npm.cmd start` if script execution is restricted. The launcher creates a local Python environment, installs dependencies, builds React and starts FastAPI. The first run needs internet access.
 
 Open [OpsLens](http://127.0.0.1:8000) once the server starts. Press **Ctrl+C** in the terminal to stop it. Restart after changing the source or replacing the reference file.
+
+## Project layout
+
+Run the commands in this guide from the repository root.
+
+```text
+backend/             FastAPI routes, ingestion and Python requirements
+data/                Reference usage data
+frontend/
+  public/            HTML, CSS, logo, sample workbook and generated app.js
+  src/
+    main.jsx         React entry point and dashboard
+    components/      Service filter, comparison chart, upload and export UI
+    lib/             Metrics, data exports and PDF generation
+scripts/             One-command startup script
+tests/               API, data quality and export tests
+```
+
+FastAPI serves static files from `frontend/public/`. Edit the React source under `frontend/src/` and run `npm run build` to regenerate the ignored JavaScript bundle.
 
 ## A morning review
 
@@ -48,7 +67,7 @@ Each record must have exactly these seven fields.
 | `p95_ms` | Nonnegative milliseconds, JSON `null` or a blank cell if unknown |
 | `cost_usd` | Numeric USD amount. Negative amounts are flagged and excluded from cost totals. |
 
-Try saving this example as `usage.csv` or use the [sample Excel workbook](public/usage-sample.xlsx).
+Try saving this example as `usage.csv` or use the [sample Excel workbook](frontend/public/usage-sample.xlsx).
 
 ```csv
 date,service,region,requests,errors,p95_ms,cost_usd
@@ -92,7 +111,7 @@ With the app running, open [Swagger UI](http://127.0.0.1:8000/docs) to try reque
 For example, submit the bundled workbook with curl. In Windows PowerShell, use `curl.exe`.
 
 ```sh
-curl -F "file=@public/usage-sample.xlsx" http://127.0.0.1:8000/api/upload
+curl -F "file=@frontend/public/usage-sample.xlsx" http://127.0.0.1:8000/api/upload
 ```
 
 Upload errors include a message in `detail`. HTTP 413 indicates a size or record limit, 415 an unsupported extension and 422 unreadable content, invalid fields or invalid values.
@@ -104,14 +123,14 @@ Run the app once to install the runtime dependencies. The tests use the local Py
 **Windows PowerShell**
 
 ```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements-test.txt
+.\.venv\Scripts\python.exe -m pip install -r backend/requirements-test.txt
 .\.venv\Scripts\python.exe -m unittest -v
 ```
 
 **macOS or Linux**
 
 ```sh
-.venv/bin/python -m pip install -r requirements-test.txt
+.venv/bin/python -m pip install -r backend/requirements-test.txt
 .venv/bin/python -m unittest -v
 ```
 
@@ -119,8 +138,8 @@ The suite contains nine tests across three files.
 
 | Test file | Coverage |
 | --- | --- |
-| [test_usage.py](test_usage.py) | Duplicates, conflicts, reference coverage and partial metrics |
-| [test_upload.py](test_upload.py) | Consistent cleaning across formats, Excel sample round trip, rejected uploads, branding and API documentation |
-| [test_export.py](test_export.py) | Filtered data exports, PDF content and multi-service comparisons |
+| [test_usage.py](tests/test_usage.py) | Duplicates, conflicts, reference coverage and partial metrics |
+| [test_upload.py](tests/test_upload.py) | Consistent cleaning across formats, Excel sample round trip, rejected uploads, branding and API documentation |
+| [test_export.py](tests/test_export.py) | Filtered data exports, PDF content and multi-service comparisons |
 
 Run `npm run build` to check the frontend bundle separately. For a visual check, compare two services in **P95 latency**, switch themes, then export a PDF and compare its legend and dates with the dashboard.
