@@ -1,0 +1,16 @@
+{
+  "name": "opslens",
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.9",
+    "lucide-react": "^1.94.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "write-excel-file": "^4.1.23"
+  },
+  "scripts": {
+    "start": "node start.cjs",
+    "build": "esbuild frontend.jsx --bundle --minify --outfile=public/app.js"
+  }
+}
